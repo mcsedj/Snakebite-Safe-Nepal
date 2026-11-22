@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+  <title>Snakebite Safe Nepal | Dashboard</title>
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="dashboard">
+
+  <header class="header">
+    <div class="brand">
+      <div class="logo">✚</div>
+      <div>
+        <h1>Snakebite Safe Nepal</h1>
+        <p>Real-Time Distributed Antivenom Monitoring</p>
+      </div>
+    </div>
+    <span class="prototype">SIMULATED PROTOTYPE</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">EMERGENCY HEALTH INFORMATION SYSTEM</span>
+      <h2>Hospital Antivenom Stock Dashboard</h2>
+      <p>Monitoring simulated stock updates from three
+         hospital nodes in Nepal using ESP32, MQTT,
+         Python, SQLite and Flask.</p>
+    </div>
+  </section>
+
+  <section class="summary">
+    <div class="summary-card">
+      <span>Hospitals Monitored</span>
+      <strong>3</strong>
+    </div>
+    <div class="summary-card">
+      <span>Hospitals With Data</span>
+      <strong id="received-count">0</strong>
+    </div>
+    <div class="summary-card">
+      <span>Last Dashboard Refresh</span>
+      <strong id="refresh-time">--:--:--</strong>
+    </div>
+  </section>
+
+  <section class="section-heading">
+    <h3>Hospital Monitoring</h3>
+    <span>Automatic refresh every 5 seconds</span>
+  </section>
+
+  <section class="hospitals" id="hospital-cards">
+    <p>Loading hospital information...</p>
+  </section>
+
+  <footer class="footer">
+    <div>
+      <strong>⚠ Emergency Safety Notice</strong>
+      <p>Academic simulation only. Stock information is
+         not verified. In a snakebite emergency, seek
+         immediate medical assistance. Confirm stock
+         directly with healthcare providers.</p>
+    </div>
+    <span>UMAIA · SDTR · 2026</span>
+  </footer>
+
+</div>
+
+<script>
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function formatDate(value) {
+  if (!value) return "No data received";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Invalid date";
+
+  return date.toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "medium",
+    timeZone: "UTC"
+  }) + " UTC";
+}
+
+function statusClass(status) {
+  return status === "DATA RECEIVED" ? "received" : "unknown";
+}
+
+function alertClass(alert) {
+  if (alert === "EMPTY STOCK") return "danger";
+  if (alert === "LOW STOCK") return "warning";
+  return "neutral";
+}
+
+async function loadHospitals() {
+  try {
+    const response = await fetch("/api/hospitals", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) throw new Error("API unavailable");
+
+    const hospitals = await response.json();
+
+    document.getElementById("received-count").textContent =
+      hospitals.filter(h => h.status === "DATA RECEIVED").length;
+
+    document.getElementById("refresh-time").textContent =
+      new Date().toLocaleTimeString("en-GB");
+
+    document.getElementById("hospital-cards").innerHTML =
+      hospitals.map(h => `
+        <article class="hospital-card">
+          <div class="card-top">
+            <div>
+              <h4>${escapeHTML(h.hospital_name)}</h4>
+              <small>${escapeHTML(h.hospital_id)}</small>
+            </div>
+            <span class="status ${statusClass(h.status)}">
+              ${escapeHTML(h.status)}
+            </span>
+          </div>
+
+          <div class="stock-row">
+            <div>
+              <strong class="stock-number">
+                ${h.stock === null ? "—" : h.stock}
+              </strong>
+              <span>Simulated doses</span>
+            </div>
+            <span class="district">
+              ${escapeHTML(h.district)}
+            </span>
+          </div>
+
+          <div class="detail">
+            <span>Last stock update</span>
+            <strong>${formatDate(h.last_updated)}</strong>
+          </div>
+
+          <div class="detail">
+            <span>Heartbeat</span>
+            <strong>${escapeHTML(h.heartbeat_status)}</strong>
+          </div>
+
+          <div class="alert ${alertClass(h.alert)}">
+            ${escapeHTML(h.alert)}
+          </div>
+        </article>
+      `).join("");
+
+  } catch (error) {
+    document.getElementById("hospital-cards").innerHTML =
+      '<p class="error">Cannot load hospital data. Check Flask.</p>';
+    document.getElementById("received-count").textContent = "—";
+  }
+}
+
+loadHospitals();
+setInterval(loadHospitals, 5000);
+</script>
+
+</body>
+</html>
