@@ -1,5 +1,4 @@
 
-
 from flask import Flask, jsonify, render_template
 import sqlite3
 from pathlib import Path
@@ -8,6 +7,9 @@ from datetime import datetime, timezone
 app = Flask(__name__)
 
 DB_PATH = Path(__file__).resolve().parent / "snakebite.db"
+
+# Heartbeat timeout: 90 seconds
+HEARTBEAT_TIMEOUT = 90
 
 HOSPITALS = {
     "SIRAHA_01": {
@@ -35,10 +37,12 @@ def home():
 
 @app.route("/api/hospitals")
 def get_hospitals():
+
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
 
-        rows = conn.execute("""
+        # Get latest stock for each hospital
+        stock_rows = conn.execute("""
             SELECT hospital_id, stock, received_at
             FROM stock_updates
             WHERE id IN (
@@ -48,33 +52,74 @@ def get_hospitals():
             )
         """).fetchall()
 
-    latest = {
+        # Get latest heartbeat for each hospital
+        heartbeat_rows = conn.execute("""
+            SELECT hospital_id, MAX(received_at) AS last_heartbeat
+            FROM heartbeats
+            GROUP BY hospital_id
+        """).fetchall()
+
+    latest_stock = {
         row["hospital_id"]: dict(row)
-        for row in rows
+        for row in stock_rows
+    }
+
+    latest_heartbeat = {
+        row["hospital_id"]: row["last_heartbeat"]
+        for row in heartbeat_rows
     }
 
     result = []
+    now = datetime.now(timezone.utc)
 
     for hospital_id, info in HOSPITALS.items():
-        record = latest.get(hospital_id)
+
+        record = latest_stock.get(hospital_id)
 
         stock = record["stock"] if record else None
         last_updated = record["received_at"] if record else None
 
-        if record is None:
-            status = "UNKNOWN"
-            alert = "No stock data received"
-        else:
-            # This is a data-receipt status, NOT a
-            # verified live connection status.
-            status = "DATA RECEIVED"
+        # Check heartbeat
+        last_heartbeat = latest_heartbeat.get(hospital_id)
+        heartbeat_status = "UNKNOWN"
+        heartbeat_age_seconds = None
 
-            if stock == 0:
-                alert = "EMPTY STOCK"
-            elif stock <= 2:
-                alert = "LOW STOCK"
-            else:
-                alert = "No stock-level alert"
+        if last_heartbeat:
+            try:
+                heartbeat_time = datetime.fromisoformat(
+                    last_heartbeat
+                )
+
+                if heartbeat_time.tzinfo is None:
+                    heartbeat_time = heartbeat_time.replace(
+                        tzinfo=timezone.utc
+                    )
+
+                heartbeat_age_seconds = (
+                    now - heartbeat_time
+                ).total_seconds()
+
+                if 0 <= heartbeat_age_seconds <= HEARTBEAT_TIMEOUT:
+                    heartbeat_status = "ONLINE"
+
+            except ValueError:
+                heartbeat_status = "UNKNOWN"
+
+        # Hospital connection status
+        status = heartbeat_status
+
+        # Stock alerts
+        if record is None:
+            alert = "No stock data received"
+
+        elif stock == 0:
+            alert = "EMPTY STOCK"
+
+        elif stock <= 2:
+            alert = "LOW STOCK"
+
+        else:
+            alert = "No stock-level alert"
 
         result.append({
             "hospital_id": hospital_id,
@@ -85,7 +130,9 @@ def get_hospitals():
             "last_updated": last_updated,
             "status": status,
             "alert": alert,
-            "heartbeat_status": "NOT IMPLEMENTED",
+            "heartbeat_status": heartbeat_status,
+            "last_heartbeat": last_heartbeat,
+            "heartbeat_age_seconds": heartbeat_age_seconds,
             "simulation": True
         })
 
