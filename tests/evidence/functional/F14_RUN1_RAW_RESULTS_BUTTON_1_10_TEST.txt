@@ -1,0 +1,56 @@
+Stock publish accepted: 10
+Heartbeat publish accepted: SIRAHA_01
+ESP32 simulation time (ms): 2975
+FT14 Test: 1
+Button Response Time (ms): 29.0330
+Deadline: PASS
+New Stock: 9
+Stock publish accepted: 9
+FT14 Test: 2
+Button Response Time (ms): 17.2320
+Deadline: PASS
+New Stock: 8
+Stock publish accepted: 8
+FT14 Test: 3
+Button Response Time (ms): 22.9760
+Deadline: PASS
+New Stock: 7
+Stock publish accepted: 7
+FT14 Test: 4
+Button Response Time (ms): 12.9540
+Deadline: PASS
+New Stock: 6
+Stock publish accepted: 6
+FT14 Test: 5
+Button Response Time (ms): 24.4750
+Deadline: PASS
+New Stock: 5
+Stock publish accepted: 5
+FT14 Test: 6
+Button Response Time (ms): 17.7630
+Deadline: PASS
+New Stock: 4
+Stock publish accepted: 4
+FT14 Test: 7
+Button Response Time (ms): 25.2510
+Deadline: PASS
+New Stock: 3
+Stock publish accepted: 3
+FT14 Test: 8
+Button Response Time (ms): 11.2140
+Deadline: PASS
+New Stock: 2
+Stock publish accepted: 2
+WARNING: LOW STOCK!
+FT14 Test: 9
+Button Response Time (ms): 26.3030
+Deadline: PASS
+New Stock: 1
+Stock publish accepted: 1
+WARNING: LOW STOCK!
+FT14 Test: 10
+Button Response Time (ms): 5.4880
+Deadline: PASS
+New Stock: 0
+Stock publish accepted: 0
+WARNING: LOW STOCK!

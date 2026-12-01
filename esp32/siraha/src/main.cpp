@@ -46,6 +46,24 @@ bool previousPressed = false;
 unsigned long lastPressTime = 0;
 
 const unsigned long debounceInterval = 200;
+// ====================================
+// FT14 - BUTTON RESPONSE TIME TEST
+// ====================================
+
+volatile uint32_t buttonSignalTime = 0;
+volatile bool buttonSignalCaptured = false;
+portMUX_TYPE buttonMux = portMUX_INITIALIZER_UNLOCKED;
+
+unsigned int buttonTestCount = 0;
+
+void IRAM_ATTR captureButtonSignal() {
+   portENTER_CRITICAL_ISR(&buttonMux); // NEW
+  if (!buttonSignalCaptured) {
+    buttonSignalTime = micros();
+    buttonSignalCaptured = true;
+  }
+    portEXIT_CRITICAL_ISR(&buttonMux); // NEW
+}
 
 // ====================================
 // HEARTBEAT SETTINGS
@@ -231,6 +249,12 @@ void setup() {
   Serial.begin(115200);
 
   pinMode(sensorPin, INPUT_PULLUP);
+  // FT14 - Capture button signal timestamp
+attachInterrupt(
+  digitalPinToInterrupt(sensorPin),
+  captureButtonSignal,
+  FALLING
+);
 
   randomSeed(micros());
 
@@ -290,6 +314,43 @@ void loop() {
       millis() - lastPressTime > debounceInterval) {
 
     lastPressTime = millis();
+    // FT14 - Measure button detection response time
+uint32_t detectionTime = 0;
+uint32_t capturedTime = 0;
+bool validMeasurement = false;
+
+portENTER_CRITICAL(&buttonMux);
+
+if (buttonSignalCaptured) {
+  detectionTime = micros();
+  capturedTime = buttonSignalTime;
+  buttonSignalCaptured = false;
+  validMeasurement = true;
+}
+
+portEXIT_CRITICAL(&buttonMux);
+
+if (validMeasurement) {
+
+  uint32_t responseTime =
+    detectionTime - capturedTime;
+
+  float responseMs = responseTime / 1000.0;
+
+  buttonTestCount++;
+
+  Serial.print("FT14 Test: ");
+  Serial.println(buttonTestCount);
+
+  Serial.print("Button Response Time (ms): ");
+  Serial.println(responseMs, 4);
+
+  if (responseMs <= 100.0) {
+    Serial.println("Deadline: PASS");
+  } else {
+    Serial.println("Deadline: FAIL");
+  }
+}
 
     if (stock > 0) {
 
@@ -311,6 +372,16 @@ void loop() {
   }
 
   previousPressed = pressed;
+  // FT14 - Clear pending timestamp when button is released
+if (!pressed) {
+  portENTER_CRITICAL(&buttonMux);
+
+  if (digitalRead(sensorPin) == HIGH) {
+    buttonSignalCaptured = false;
+  }
+
+  portEXIT_CRITICAL(&buttonMux);
+}
 
   // ====================================
   // PERIODIC HEARTBEAT

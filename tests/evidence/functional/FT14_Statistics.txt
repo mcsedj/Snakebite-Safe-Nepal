@@ -1,0 +1,10 @@
+FT14 - Button Response Time Analysis
+====================================
+Recorded samples: 20
+Minimum: 4.6160 ms
+Maximum: 29.0330 ms
+Mean: 16.9196 ms
+Jitter: 8.1669 ms
+Deadline: 100 ms
+Recorded samples within deadline: 20
+Recorded sample compliance: 100.00%

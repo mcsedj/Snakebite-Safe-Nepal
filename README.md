@@ -86,6 +86,7 @@ Topic prefix: snakesafe-demo-a050939
 - esp32/saptari/ - Saptari ESP32 project
 - esp32/siraha/ - Siraha ESP32 project
 - tests/evidence/functional/ - Functional test evidence
+- tests/ft14_button_analysis.py - Button response time analysis
 - tests/performance/ - Performance testing scripts
 - tests/performance/results/ - Raw experimental results
 - tests/performance/comparison/ - Validated comparisons
@@ -150,7 +151,7 @@ Never publish Wokwi authentication tokens in the repository.
 
 ## Functional Testing
 
-Thirteen functional test scenarios were covered.
+Fourteen functional test scenarios were covered.
 
 | Test | Description |
 |---|---|
@@ -167,12 +168,36 @@ Thirteen functional test scenarios were covered.
 | FT11 | Concurrent hospital monitoring |
 | FT12 | Automatic dashboard refresh |
 | FT13 | UNKNOWN stock information validation |
+| FT14 | Button detection response time validation |
 
 Functional testing demonstrated the principal
 monitoring and fault-detection features of the prototype.
 
 The observed heartbeat interval was approximately
 30.010 seconds in simulation time.
+
+### FT14 - Button Response Time Validation
+
+Button response time was measured on the simulated Siraha ESP32 node under normal operating conditions. Two runs provided 10 stock deduction measurements each.
+
+| Metric | Result |
+|---|---:|
+| Recorded samples | 20 |
+| Deadline | 100 ms |
+| Minimum response time | 4.6160 ms |
+| Maximum response time | 29.0330 ms |
+| Mean response time | 16.9196 ms |
+| Jitter (population standard deviation) | 8.1669 ms |
+| Recorded samples within deadline | 20/20 |
+| Recorded sample compliance | 100% |
+
+Four additional button detections at zero stock demonstrated negative stock prevention. These are excluded from the planned 20-sample stock deduction analysis.
+
+Raw logs, screenshots, CSV, statistics and histogram are stored in `tests/evidence/functional/`. The earlier screenshots illustrate preliminary or supplementary runs; the final statistics use the two saved raw logs.
+
+To reproduce the analysis from the repository root (requires Matplotlib):
+
+    python tests/ft14_button_analysis.py
 
 ## Performance Testing
 
@@ -268,6 +293,10 @@ The comparison script generates:
 - delivery_comparison.png
 
 ## Limitations
+
+- FT14 measures local button response in simulation on the Siraha node only, not complete MQTT or dashboard latency.
+- Observed button response times are not guaranteed worst-case bounds.
+- Missed button presses were not independently quantified.
 
 - This system uses simulated hospital inventory data.
 - Simultaneous graphical simulation is limited in
