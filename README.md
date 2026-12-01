@@ -315,12 +315,43 @@ patient information or real hospital inventory data.
 Stock values from disconnected hospitals must not be
 treated as confirmed availability.
 
-## Academic Context
 
-Universidade da Maia (UMAIA)
+## Author and Academic Context
 
-Master in Information Technology
+**Project developed by / Projeto desenvolvido por:**  
+Dhananjaya Acharya
 
-Real-Time Distributed Systems
+**University / Universidade:**  
+University of Maia — Universidade da Maia (UMAIA), Portugal 🇵🇹
 
-Academic Year 2026/2027
+**Degree / Curso:**  
+Master's in Information Technology — Mestrado em Informática
+
+**Course Unit / Unidade Curricular:**  
+Real-Time Distributed Systems — Sistemas Distribuídos de Tempo Real
+
+**Professor / Docente:**  
+Prof.ª Célia Maria Martins Soares
+
+**Academic Year / Ano Letivo:**  
+2026/2027
+
+---
+
+## Beyond an Academic Project — A Vision for Nepal 🇳🇵
+
+Snakebite Safe Nepal was developed as an academic prototype at the University of Maia, Portugal. However, the inspiration behind this project comes from a real healthcare challenge faced by communities in Nepal.
+
+My vision is to continue developing this solution beyond the academic environment, with the hope that one day it can be implemented in Nepal as a reliable real-time information system connecting hospitals and snakebite treatment centres.
+
+Although the current version uses simulated data, its purpose is inspired by real problems, real communities and the importance of timely access to healthcare.
+
+If this project can one day help even one family reach the right treatment centre in time, I will consider it a meaningful success.
+
+---
+
+**“An academic project today, a hope for saving lives tomorrow.”**
+
+*Connecting technology, healthcare and humanity.*
+
+**Developed in Portugal 🇵🇹 — Inspired by Nepal 🇳🇵 — Designed for a better tomorrow.**
