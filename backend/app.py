@@ -108,9 +108,12 @@ def get_hospitals():
         # Hospital connection status
         status = heartbeat_status
 
-        # Stock alerts
+           # Stock alerts based on communication status
         if record is None:
-            alert = "No stock data received"
+            alert = "NO STOCK DATA"
+
+        elif heartbeat_status != "ONLINE":
+            alert = "STOCK UNVERIFIED"
 
         elif stock == 0:
             alert = "EMPTY STOCK"
@@ -119,7 +122,7 @@ def get_hospitals():
             alert = "LOW STOCK"
 
         else:
-            alert = "No stock-level alert"
+            alert = "STOCK AVAILABLE"
 
         result.append({
             "hospital_id": hospital_id,

@@ -1,0 +1,21 @@
+{
+    "condition": "B",
+    "broker": "broker.emqx.io",
+    "qos": 0,
+    "controlled_delay_ms": 200,
+    "deadline_ms": 2000,
+    "attempted_messages": 1000,
+    "received_messages": 1000,
+    "not_received_messages": 0,
+    "delivery_percent": 100.0,
+    "loss_percent": 0.0,
+    "deadline_met": 1000,
+    "deadline_missed": 0,
+    "deadline_compliance_percent": 100.0,
+    "minimum_ms": 242.3929,
+    "maximum_ms": 393.0097,
+    "mean_ms": 248.4155752,
+    "jitter_ms": 15.050859675457245,
+    "p95_ms": 267.9768149999999,
+    "p99_ms": 330.0103359999999
+}

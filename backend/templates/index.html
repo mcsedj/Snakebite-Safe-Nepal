@@ -263,8 +263,16 @@
   // ====================================
   // STOCK ALERT
   // ====================================
+function getAlert(stock, isOnline) {
 
-  function getAlert(stock) {
+    // Communication status takes priority
+    if (!isOnline) {
+      return {
+        text: "STOCK UNVERIFIED",
+        className: "alert-low"
+      };
+    }
+
     if (stock === null ||
         stock === undefined) {
       return {
@@ -291,7 +299,7 @@
       text: "STOCK AVAILABLE",
       className: "alert-normal"
     };
-  }
+}
 
   // ====================================
   // CREATE HOSPITAL CARD
@@ -324,7 +332,7 @@
     const isOnline =
       heartbeatStatus === "ONLINE";
 
-    const alert = getAlert(stock);
+    const alert = getAlert(stock, isOnline);
 
     const lastUpdated =
       formatDate(hospital.last_updated);
@@ -354,8 +362,11 @@
           </span>
         </div>
 
+                <!-- Stock information label -->
         <div class="details">
-          District: ${escapeHtml(district)}
+          ${!hasStock ? "No stock data" :
+            isOnline ? "Latest reported stock" :
+            "Last known stock"}
         </div>
 
         <div class="stock">
@@ -397,8 +408,7 @@
         </div>
 
       </article>
-    `;
-  }
+    `;  }
 
   // ====================================
   // UPDATE SUMMARY COUNTERS
@@ -420,8 +430,9 @@
            h.stock !== undefined
     ).length;
 
-    const lowStock = hospitals.filter(
-      h => h.stock !== null &&
+      const lowStock = hospitals.filter(
+      h => (h.heartbeat_status || h.status) === "ONLINE" &&
+           h.stock !== null &&
            h.stock !== undefined &&
            Number(h.stock) <= 2
     ).length;

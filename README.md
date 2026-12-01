@@ -9,6 +9,10 @@ The system simulates antivenom stock monitoring across
 three hospitals in Nepal using ESP32, MQTT, Python,
 SQLite and a Flask web dashboard.
 
+The objective is to demonstrate distributed communication,
+real-time monitoring, fault detection, persistent storage
+and performance evaluation.
+
 ## System Architecture
 
 ESP32 Hospital Nodes -> MQTT Broker -> Python Subscriber
@@ -27,45 +31,70 @@ ESP32 Hospital Nodes -> MQTT Broker -> Python Subscriber
 - ESP32 and Arduino C++
 - Visual Studio Code
 - PlatformIO
-- Wokwi Simulator
+- Wokwi Simulator and Wokwi CLI
 - MQTT and PubSubClient
 - Python and Paho MQTT
 - SQLite
 - Flask
 - HTML, CSS and JavaScript
+- NumPy and Matplotlib
 
 ## MQTT Configuration
 
 - Broker: broker.emqx.io
 - Port: 1883
 - Communication: Publish/Subscribe
+- ESP32 publication QoS: 0
+- Backend subscription QoS: 1
 - Heartbeat interval: 30 seconds
 - Communication timeout: 90 seconds
+- Dashboard refresh interval: 5 seconds
+
+### MQTT Topics
+
+Topic prefix: snakesafe-demo-a050939
+
+| Hospital | Stock Topic Suffix | Heartbeat Topic Suffix |
+|---|---|---|
+| Siraha | siraha/stock | siraha/heartbeat |
+| Dhanusha | dhanusha/stock | dhanusha/heartbeat |
+| Saptari | saptari/stock | saptari/heartbeat |
 
 ## Main Features
 
 - Distributed hospital stock monitoring
 - Pushbutton-based stock deduction
+- Serial command-based stock deduction
+- Prevention of negative stock quantities
 - MQTT stock and heartbeat messages
 - Automatic MQTT reconnection
 - Low-stock warning at 2 vials or fewer
-- Out-of-stock warning at 0 vials
-- UNKNOWN status when communication is unavailable
+- Empty-stock warning at 0 vials
+- UNKNOWN status after communication timeout
+- Last known stock identification
+- STOCK UNVERIFIED warning for disconnected hospitals
+- Low-stock counters restricted to online hospitals
 - Persistent backend data storage
 - Automatic dashboard refresh every 5 seconds
+- Dashboard API failure handling
+- Concurrent monitoring of three simulated hospitals
 
 ## Repository Structure
 
-- backend/ - Python subscriber, database and web dashboard
+- backend/ - Python subscriber, database and dashboard
 - esp32/dhanusha/ - Dhanusha ESP32 project
 - esp32/saptari/ - Saptari ESP32 project
 - esp32/siraha/ - Siraha ESP32 project
+- tests/evidence/functional/ - Functional test evidence
+- tests/performance/ - Performance testing scripts
+- tests/performance/results/ - Raw experimental results
+- tests/performance/comparison/ - Validated comparisons
 
 ## Running the Backend
 
 Install the required Python packages:
 
-    pip install flask paho-mqtt
+    python -m pip install flask paho-mqtt
 
 Open a terminal inside the backend directory:
 
@@ -79,10 +108,16 @@ Access the dashboard:
 
     http://127.0.0.1:5000
 
+Access the JSON API:
+
+    http://127.0.0.1:5000/api/hospitals
+
 ## Running the ESP32 Nodes
 
+### Option 1 - Graphical Simulation
+
 1. Install Visual Studio Code.
-2. Install the PlatformIO and Wokwi extensions.
+2. Install PlatformIO and Wokwi extensions.
 3. Configure a valid Wokwi license.
 4. Open the selected hospital project.
 5. Compile the firmware using pio run.
@@ -90,20 +125,189 @@ Access the dashboard:
 7. Start the Wokwi simulator.
 8. Press the pushbutton to simulate stock deduction.
 
-## Testing and Limitations
+### Option 2 - Wokwi CLI
 
-Individual ESP32 nodes are tested using Wokwi in VS Code.
+Install and configure Wokwi CLI with a valid token.
 
-Simultaneous graphical simulation of all three ESP32
-nodes is currently limited in the development environment.
+Open a separate terminal for each hospital project.
 
-Performance and concurrent communication testing
-are documented separately as testing progresses.
+Compile the firmware:
+
+    pio run
+
+Start the interactive simulation:
+
+    wokwi-cli . --interactive --timeout 300000
+
+Press D or d to simulate stock deduction.
+
+Three hospital nodes were successfully monitored
+concurrently using separate CLI sessions.
+
+Simulation duration depends on Wokwi account limits.
+
+Never publish Wokwi authentication tokens in the repository.
+
+## Functional Testing
+
+Thirteen functional test scenarios were covered.
+
+| Test | Description |
+|---|---|
+| FT01 | Hospital connectivity |
+| FT02 | Initial stock validation |
+| FT03 | Stock deduction |
+| FT04 | Low-stock warning |
+| FT05 | Empty-stock warning |
+| FT06 | Negative stock prevention |
+| FT07 | Communication timeout detection |
+| FT08 | Communication recovery after restart |
+| FT09 | SQLite database persistence |
+| FT10 | Periodic heartbeat validation |
+| FT11 | Concurrent hospital monitoring |
+| FT12 | Automatic dashboard refresh |
+| FT13 | UNKNOWN stock information validation |
+
+Functional testing demonstrated the principal
+monitoring and fault-detection features of the prototype.
+
+The observed heartbeat interval was approximately
+30.010 seconds in simulation time.
+
+## Performance Testing
+
+Performance experiments were conducted using Python
+MQTT clients and an isolated experimental topic.
+
+A preliminary experiment with 20 messages was completed
+before conducting two experiments of 1000 messages each.
+
+### Experimental Conditions
+
+| Parameter | Condition A | Condition B |
+|---|---:|---:|
+| Attempted messages | 1000 | 1000 |
+| MQTT QoS | 0 | 0 |
+| Controlled application delay | 0 ms | 200 ms |
+| Approximate publication rate | 10 msg/s | 3.33 msg/s |
+| Deadline | 2000 ms | 2000 ms |
+
+### Validated Performance Results
+
+| Metric | Condition A | Condition B |
+|---|---:|---:|
+| Received messages | 898 | 1000 |
+| Messages not received | 102 | 0 |
+| Minimum latency (ms) | 162.3734 | 242.3929 |
+| Maximum latency (ms) | 406.0914 | 393.0097 |
+| Mean latency (ms) | 248.2554 | 248.4156 |
+| Jitter (ms) | 48.1971 | 15.0509 |
+| P95 latency (ms) | 320.7504 | 267.9768 |
+| P99 latency (ms) | 329.6374 | 330.0103 |
+| Delivery rate | 89.80% | 100% |
+| Observed message loss | 10.20% | 0% |
+| Deadline compliance | 89.80% | 100% |
+
+### Comparative Analysis
+
+- Mean latency difference: 0.1601 ms
+- Observed jitter reduction: 68.7723%
+- Delivery improvement: 10.20 percentage points
+
+Both experimental datasets passed independent
+statistical recalculation and CSV validation.
+
+Jitter is defined in this experiment as the population
+standard deviation of received-message latencies.
+
+Condition B demonstrated improved delivery and lower
+jitter during the observed experiment.
+
+However, the publication rate also differed between
+the two conditions. Therefore, the improvement cannot
+be attributed solely to the controlled delay.
+
+## Reproducing Performance Tests
+
+Install the required analysis packages:
+
+    python -m pip install paho-mqtt numpy matplotlib
+
+From the repository root, run a preliminary experiment:
+
+    python tests/performance/performance_test.py --condition A --count 20
+
+Run Condition A:
+
+    python tests/performance/performance_test.py --condition A --count 1000
+
+Run Condition B:
+
+    python tests/performance/performance_test.py --condition B --count 1000
+
+Each experiment generates:
+
+- latency.csv
+- summary.json
+- histogram.png
+
+The comparison script validates the original recorded
+experimental datasets:
+
+    python tests/performance/compare_results.py
+
+To compare newly generated experiments, update the
+experiment folder names in compare_results.py.
+
+The comparison script generates:
+
+- performance_comparison.csv
+- latency_comparison.png
+- jitter_comparison.png
+- deadline_comparison.png
+- delivery_comparison.png
+
+## Limitations
+
+- This system uses simulated hospital inventory data.
+- Simultaneous graphical simulation is limited in
+  the development environment.
+- Concurrent simulation was demonstrated using Wokwi CLI.
+- Wokwi session duration depends on account limits.
+- ESP32 stock values reset after simulation restart.
+- QoS 0 does not guarantee message delivery.
+- The public MQTT broker introduces external variability.
+- Public MQTT topics do not provide production-grade
+  authentication or confidentiality.
+- Performance tests measure Python-to-MQTT-to-Python
+  application latency, not complete ESP32-to-dashboard
+  latency.
+- Condition B introduces application-level delay,
+  not actual network congestion.
+- Different publication rates limit causal comparison.
+- Experimental deadline compliance does not establish
+  a deterministic hard real-time guarantee.
+- An ONLINE heartbeat indicates communication activity,
+  not independently verified physical inventory.
+
+## Future Improvements
+
+- Authenticated and encrypted MQTT communication
+- Private or dedicated MQTT broker
+- QoS 1 publication with duplicate detection
+- Persistent stock storage at hospital nodes
+- Restocking functionality
+- Complete end-to-end latency instrumentation
+- Controlled network impairment experiments
+- Repeated experiments at identical publication rates
+- Improved stock freshness and integrity validation
 
 ## Safety Notice
 
 This system is an academic prototype using simulated data.
-It is not a certified medical or emergency referral system.
+
+It is not a certified medical or emergency referral system
+and must not be used for real clinical decisions.
 
 The public MQTT broker must not be used for confidential
 patient information or real hospital inventory data.
@@ -114,6 +318,9 @@ treated as confirmed availability.
 ## Academic Context
 
 Universidade da Maia (UMAIA)
+
 Master in Information Technology
+
 Real-Time Distributed Systems
+
 Academic Year 2026/2027
